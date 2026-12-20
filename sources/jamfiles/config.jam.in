@@ -4,9 +4,9 @@
 
 SUPPORTED_COMPILER_BACK_ENDS ?= @SUPPORTED_COMPILER_BACK_ENDS@ ;
 
-CC                ?= @CC@ ;
+CC                ?= @CC_JAM@ ;
 CCFLAGS           ?= @DISABLE_WARNINGS_CFLAGS@ @CFLAGS@ ;
-C++               ?= @CXX@ ;
+C++               ?= @CXX_JAM@ ;
 C++FLAGS          ?= $(CCFLAGS) ;
 
 LIBS              ?= @LIBS@ ;
@@ -15,8 +15,8 @@ RTLIBS_INSTALL    ?= ;
 
 MPS_CFLAGS        ?= @MPS_CFLAGS@ -DGC_USE_MPS ;
 MPS_LIBS          ?= @MPS_LIBS@ ;
-BDW_GC_CFLAGS     ?= @BDW_GC_CFLAGS@ -DGC_THREADS -DGC_USE_BOEHM ;
-BDW_GC_LIBS       ?= @BDW_GC_LIBS@ ;
+BDW_GC_CFLAGS     ?= @BDW_GC_CFLAGS_JAM@ -DGC_THREADS -DGC_USE_BOEHM ;
+BDW_GC_LIBS       ?= @BDW_GC_LIBS_JAM@ ;
 BDW_GC_STATIC     ?= @BDW_GC_STATIC@ ;
 MALLOC_CFLAGS     ?= -DGC_USE_MALLOC ;
 MALLOC_LIBS       ?= ;

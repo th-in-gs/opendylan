@@ -78,13 +78,17 @@ BOOTSTRAP_1_ROOT = $(abs_builddir)/Bootstrap.1
 
 BOOTSTRAP_1_REGISTRY = $(abs_srcdir)/sources/bootstrap1-registry
 
+# The same directory, for use as a target. Make would split the absolute
+# path if it contained spaces.
+BOOTSTRAP_1_REGISTRY_DIR = $(srcdir)/sources/bootstrap1-registry
+
 BOOTSTRAP_1_ENV = \
         OPEN_DYLAN_TARGET_PLATFORM=$(TARGET_PLATFORM) \
-        OPEN_DYLAN_USER_ROOT=$(BOOTSTRAP_1_ROOT) \
-        OPEN_DYLAN_USER_REGISTRIES=$(BOOTSTRAP_1_REGISTRY)
+        OPEN_DYLAN_USER_ROOT="$(BOOTSTRAP_1_ROOT)" \
+        OPEN_DYLAN_USER_REGISTRIES="$(BOOTSTRAP_1_REGISTRY)"
 
 bootstrap-stage-1: bootstrap-stage-1-dirs \
-                   $(BOOTSTRAP_1_REGISTRY) \
+                   $(BOOTSTRAP_1_REGISTRY_DIR) \
                    bootstrap-stage-1-compiler \
                    bootstrap-stage-1-runtime \
                    bootstrap-stage-1-jamfiles
@@ -95,11 +99,11 @@ bootstrap-stage-1-dirs:
 # BOOTSTRAP_1_PRIMITIVE_LIBS registry files are removed so those
 # libraries are taken from the bootstrap compiler's system registries.
 # The main point of stage 1 is to compile any changed compiler sources.
-$(BOOTSTRAP_1_REGISTRY):
-	mkdir $(BOOTSTRAP_1_REGISTRY)
-	cp -r $(srcdir)/sources/registry/* $(BOOTSTRAP_1_REGISTRY)
+$(BOOTSTRAP_1_REGISTRY_DIR):
+	mkdir $(BOOTSTRAP_1_REGISTRY_DIR)
+	cp -r $(srcdir)/sources/registry/* $(BOOTSTRAP_1_REGISTRY_DIR)
 	for lib in $(BOOTSTRAP_1_PRIMITIVE_LIBS); do \
-	  rm -f $(BOOTSTRAP_1_REGISTRY)/*/$$lib; \
+	  rm -f $(BOOTSTRAP_1_REGISTRY_DIR)/*/$$lib; \
 	done
 
 bootstrap-stage-1-compiler:
@@ -108,7 +112,7 @@ bootstrap-stage-1-compiler:
 	  dylan-compiler
 
 BOOTSTRAP_1_LLVM_RTGVARSyes = \
-        OPEN_DYLAN_LLVM_RUNTIME_GENERATOR=$(BOOTSTRAP_1_ROOT)/bin/$(RTG)
+        OPEN_DYLAN_LLVM_RUNTIME_GENERATOR="$(BOOTSTRAP_1_ROOT)/bin/$(RTG)"
 BOOTSTRAP_1_RTGVARS = $(BOOTSTRAP_1_LLVM_RTGVARS@SUPPORT_LLVM@)
 
 bootstrap-stage-1-runtime:
@@ -116,14 +120,14 @@ bootstrap-stage-1-runtime:
 	  $(RTG)
 	@for target_platform in $(RUNTIME_TARGET_PLATFORMS); do \
 	  $(MAKE) -C $(RUNTIME) \
-	    OPEN_DYLAN_USER_INSTALL=$(BOOTSTRAP_1_ROOT) \
+	    OPEN_DYLAN_USER_INSTALL="$(BOOTSTRAP_1_ROOT)" \
 	    OPEN_DYLAN_TARGET_PLATFORM=$$target_platform \
 	    $(BOOTSTRAP_1_RTGVARS) \
 	    install; \
 	done
 
 bootstrap-stage-1-jamfiles:
-	@OPEN_DYLAN_USER_INSTALL=$(BOOTSTRAP_1_ROOT) \
+	@OPEN_DYLAN_USER_INSTALL="$(BOOTSTRAP_1_ROOT)" \
 	  $(MAKE) -C sources/jamfiles install
 
 cli1:
@@ -136,15 +140,15 @@ cli1:
 BOOTSTRAP_2_ROOT = $(abs_builddir)/Bootstrap.2
 
 BOOTSTRAP_2_COMPILER = \
-        $(BOOTSTRAP_1_ROOT)/bin/dylan-compiler \
+        '$(BOOTSTRAP_1_ROOT)/bin/dylan-compiler' \
           -build -verbose -jobs $(DYLAN_JOBS)
 
 BOOTSTRAP_2_REGISTRY = $(abs_srcdir)/sources/registry
 
 BOOTSTRAP_2_ENV = \
         OPEN_DYLAN_TARGET_PLATFORM=$(TARGET_PLATFORM) \
-        OPEN_DYLAN_USER_ROOT=$(BOOTSTRAP_2_ROOT) \
-        OPEN_DYLAN_USER_REGISTRIES=$(BOOTSTRAP_2_REGISTRY)
+        OPEN_DYLAN_USER_ROOT="$(BOOTSTRAP_2_ROOT)" \
+        OPEN_DYLAN_USER_REGISTRIES="$(BOOTSTRAP_2_REGISTRY)"
 
 bootstrap-stage-2: bootstrap-stage-2-dirs \
                    bootstrap-stage-2-compiler \
@@ -160,7 +164,7 @@ bootstrap-stage-2-compiler:
 	  dylan-compiler
 
 BOOTSTRAP_2_LLVM_RTGVARSyes = \
-        OPEN_DYLAN_LLVM_RUNTIME_GENERATOR=$(BOOTSTRAP_2_ROOT)/bin/$(RTG)
+        OPEN_DYLAN_LLVM_RUNTIME_GENERATOR="$(BOOTSTRAP_2_ROOT)/bin/$(RTG)"
 BOOTSTRAP_2_RTGVARS = $(BOOTSTRAP_2_LLVM_RTGVARS@SUPPORT_LLVM@)
 
 bootstrap-stage-2-runtime:
@@ -168,14 +172,14 @@ bootstrap-stage-2-runtime:
 	  $(RTG)
 	@for target_platform in $(RUNTIME_TARGET_PLATFORMS); do \
 	  $(MAKE) -C $(RUNTIME) \
-	    OPEN_DYLAN_USER_INSTALL=$(BOOTSTRAP_2_ROOT) \
+	    OPEN_DYLAN_USER_INSTALL="$(BOOTSTRAP_2_ROOT)" \
 	    OPEN_DYLAN_TARGET_PLATFORM=$$target_platform \
 	    $(BOOTSTRAP_2_RTGVARS) \
 	    install; \
 	done
 
 bootstrap-stage-2-jamfiles:
-	@OPEN_DYLAN_USER_INSTALL=$(BOOTSTRAP_2_ROOT) \
+	@OPEN_DYLAN_USER_INSTALL="$(BOOTSTRAP_2_ROOT)" \
 	  $(MAKE) -C sources/jamfiles install
 
 cli2:
@@ -194,15 +198,15 @@ BOOTSTRAP_3_STATICS = \
 	dylan-lsp-server
 
 BOOTSTRAP_3_COMPILER = \
-        $(BOOTSTRAP_2_ROOT)/bin/dylan-compiler \
+        '$(BOOTSTRAP_2_ROOT)/bin/dylan-compiler' \
           -build -verbose -jobs $(DYLAN_JOBS)
 
 BOOTSTRAP_3_REGISTRY = $(abs_srcdir)/sources/registry
 
 BOOTSTRAP_3_ENV = \
         OPEN_DYLAN_TARGET_PLATFORM=$(TARGET_PLATFORM) \
-        OPEN_DYLAN_USER_ROOT=$(BOOTSTRAP_3_ROOT) \
-        OPEN_DYLAN_USER_REGISTRIES=$(BOOTSTRAP_3_REGISTRY)
+        OPEN_DYLAN_USER_ROOT="$(BOOTSTRAP_3_ROOT)" \
+        OPEN_DYLAN_USER_REGISTRIES="$(BOOTSTRAP_3_REGISTRY)"
 
 bootstrap-stage-3: bootstrap-stage-3-dirs \
                    bootstrap-stage-3-libraries \
@@ -225,18 +229,18 @@ bootstrap-stage-3-statics:
 	# `make -C` for deft would build using a different registry and _build directory,
 	# so here we repeat its logic for making `deft version` work. (TODO: make
 	# `make -C sources/app/deft build-for-opendylan` work instead.)
-	git_version=$(shell cd $(abs_srcdir)/sources/app/deft && git describe --tags --always --match 'v*'); \
+	git_version=$(shell cd "$(abs_srcdir)/sources/app/deft" && git describe --tags --always --match 'v*'); \
 	  file="$(abs_srcdir)/sources/app/deft/sources/commands/version.dylan"; \
 	  orig=$$(mktemp); \
 	  temp=$$(mktemp); \
-	  cp $${file} $${orig}; \
-	  cat $${file} | sed "s|_NO_VERSION_SET_|$${git_version} built on $$(date -Iseconds)|g" > $${temp}; \
-	  mv $${temp} $${file}; \
+	  cp "$${file}" "$${orig}"; \
+	  cat "$${file}" | sed "s|_NO_VERSION_SET_|$${git_version} built on $$(date -Iseconds)|g" > "$${temp}"; \
+	  mv "$${temp}" "$${file}"; \
 	  $(BOOTSTRAP_3_ENV) $(FDMAKE) --compiler "$(BOOTSTRAP_3_COMPILER)" --unify deft-app; \
-	  cp $${orig} $${file}
+	  cp "$${orig}" "$${file}"
 
 BOOTSTRAP_3_LLVM_RTGVARSyes = \
-        OPEN_DYLAN_LLVM_RUNTIME_GENERATOR=$(BOOTSTRAP_3_ROOT)/bin/$(RTG)
+        OPEN_DYLAN_LLVM_RUNTIME_GENERATOR="$(BOOTSTRAP_3_ROOT)/bin/$(RTG)"
 BOOTSTRAP_3_RTGVARS = $(BOOTSTRAP_3_LLVM_RTGVARS@SUPPORT_LLVM@)
 
 bootstrap-stage-3-runtime:
@@ -244,14 +248,14 @@ bootstrap-stage-3-runtime:
 	  $(RTG)
 	@for target_platform in $(RUNTIME_TARGET_PLATFORMS); do \
 	  $(MAKE) -C $(RUNTIME) \
-	    OPEN_DYLAN_USER_INSTALL=$(BOOTSTRAP_3_ROOT) \
+	    OPEN_DYLAN_USER_INSTALL="$(BOOTSTRAP_3_ROOT)" \
 	    OPEN_DYLAN_TARGET_PLATFORM=$$target_platform \
 	    $(BOOTSTRAP_3_RTGVARS) \
 	    install; \
 	done
 
 bootstrap-stage-3-jamfiles:
-	@OPEN_DYLAN_USER_INSTALL=$(BOOTSTRAP_3_ROOT) \
+	@OPEN_DYLAN_USER_INSTALL="$(BOOTSTRAP_3_ROOT)" \
 	  $(MAKE) -C sources/jamfiles install
 
 cli3:
@@ -263,31 +267,31 @@ cli3:
 # Install stage installs stage 3 into prefix
 install-stage:
 	@echo Preparing to install Open Dylan in $(DESTDIR)$(prefix)...
-	@install -d $(DESTDIR)$(prefix)
+	@install -d "$(DESTDIR)$(prefix)"
 	@echo Copying sources to $(DESTDIR)$(prefix)/sources...
-	@rm -rf $(DESTDIR)$(prefix)/sources
-	@cp -R $(srcdir)/sources $(DESTDIR)$(prefix)
-	@find $(DESTDIR)$(prefix)/sources -depth -name '.*' -exec rm -rf {} \;
-	@-rm -rf $(DESTDIR)$(prefix)/sources/bootstrap1-registry
+	@rm -rf "$(DESTDIR)$(prefix)/sources"
+	@cp -R $(srcdir)/sources "$(DESTDIR)$(prefix)"
+	@find "$(DESTDIR)$(prefix)/sources" -depth -name '.*' -exec rm -rf {} \;
+	@-rm -rf "$(DESTDIR)$(prefix)/sources/bootstrap1-registry"
 	@echo Installing Open Dylan in $(DESTDIR)$(prefix)
-	@install -d $(DESTDIR)/$(prefix)/bin $(DESTDIR)/$(prefix)/databases $(DESTDIR)/$(prefix)/lib $(DESTDIR)$(prefix)/lib/runtime
-	@install -d $(DESTDIR)/$(prefix)/share/opendylan $(DESTDIR)$(prefix)/include/opendylan
-	@cp -R $(abs_builddir)/Bootstrap.3/bin $(DESTDIR)$(prefix)
+	@install -d "$(DESTDIR)/$(prefix)/bin" "$(DESTDIR)/$(prefix)/databases" "$(DESTDIR)/$(prefix)/lib" "$(DESTDIR)$(prefix)/lib/runtime"
+	@install -d "$(DESTDIR)/$(prefix)/share/opendylan" "$(DESTDIR)$(prefix)/include/opendylan"
+	@cp -R "$(abs_builddir)/Bootstrap.3/bin" "$(DESTDIR)$(prefix)"
 	# Copy BOOTSTRAP_3_STATICS to /bin
-	@cp -R $(abs_builddir)/Bootstrap.3/sbin/* $(DESTDIR)$(prefix)/bin
-	@ln -sf $(DESTDIR)$(prefix)/bin/deft-app $(DESTDIR)$(prefix)/bin/deft
-	@cp -R $(abs_builddir)/Bootstrap.3/databases $(DESTDIR)$(prefix)
-	@-cp -R $(abs_builddir)/Bootstrap.3/include/opendylan $(DESTDIR)$(prefix)/include
+	@cp -R "$(abs_builddir)/Bootstrap.3/sbin/"* "$(DESTDIR)$(prefix)/bin"
+	@ln -sf "$(DESTDIR)$(prefix)/bin/deft-app" "$(DESTDIR)$(prefix)/bin/deft"
+	@cp -R "$(abs_builddir)/Bootstrap.3/databases" "$(DESTDIR)$(prefix)"
+	@-cp -R "$(abs_builddir)/Bootstrap.3/include/opendylan" "$(DESTDIR)$(prefix)/include"
 	@# We use force here because on macOS, the lib directory likely contains read-only
 	@# static libraries for the Boehm GC.
-	@cp -Rf $(abs_builddir)/Bootstrap.3/lib $(DESTDIR)$(prefix)
-	@cp -Rf $(abs_builddir)/Bootstrap.3/share/opendylan $(DESTDIR)$(prefix)/share
-	@cp -R $(srcdir)/tools/lldb $(DESTDIR)$(prefix)/share/opendylan
-	@cp -R $(srcdir)/tools/bash_completion $(DESTDIR)$(prefix)/share/opendylan
-	@cp $(srcdir)/tools/scripts/dylan-lldb $(DESTDIR)$(prefix)/bin
-	@cp $(srcdir)/License.txt $(DESTDIR)$(prefix)
-	@cp $(srcdir)/README.md $(DESTDIR)$(prefix)
-	@cp $(srcdir)/BUILDING.rst $(DESTDIR)$(prefix)
+	@cp -Rf "$(abs_builddir)/Bootstrap.3/lib" "$(DESTDIR)$(prefix)"
+	@cp -Rf "$(abs_builddir)/Bootstrap.3/share/opendylan" "$(DESTDIR)$(prefix)/share"
+	@cp -R $(srcdir)/tools/lldb "$(DESTDIR)$(prefix)/share/opendylan"
+	@cp -R $(srcdir)/tools/bash_completion "$(DESTDIR)$(prefix)/share/opendylan"
+	@cp $(srcdir)/tools/scripts/dylan-lldb "$(DESTDIR)$(prefix)/bin"
+	@cp $(srcdir)/License.txt "$(DESTDIR)$(prefix)"
+	@cp $(srcdir)/README.md "$(DESTDIR)$(prefix)"
+	@cp $(srcdir)/BUILDING.rst "$(DESTDIR)$(prefix)"
 	@echo Done!
 
 install: 3-stage-bootstrap install-stage
@@ -297,12 +301,12 @@ install: 3-stage-bootstrap install-stage
 #uninstall:
 
 clean:
-	-rm -rf $(abs_builddir)/Bootstrap.1
-	-rm -rf $(abs_builddir)/Bootstrap.2
-	-rm -rf $(abs_builddir)/Bootstrap.3
-	-rm -rf $(abs_builddir)/release
-	-rm -rf $(abs_builddir)/opendylan-*.tar.bz2
-	-rm -rf $(BOOTSTRAP_1_REGISTRY)
+	-rm -rf "$(abs_builddir)/Bootstrap.1"
+	-rm -rf "$(abs_builddir)/Bootstrap.2"
+	-rm -rf "$(abs_builddir)/Bootstrap.3"
+	-rm -rf "$(abs_builddir)/release"
+	-rm -rf "$(abs_builddir)"/opendylan-*.tar.bz2
+	-rm -rf $(BOOTSTRAP_1_REGISTRY_DIR)
 	@for target_platform in $(RUNTIME_TARGET_PLATFORMS); do \
 	  $(MAKE) -C $(RUNTIME) \
 	    OPEN_DYLAN_TARGET_PLATFORM=$$target_platform \
@@ -411,15 +415,15 @@ TEST_LOADS = $(shell for lib in $(TEST_LIBS); do echo "--load lib$${lib}.@shrext
 check: bootstrap-stage-3
 	@$(BOOTSTRAP_3_ENV) $(FDMAKE) --compiler "$(BOOTSTRAP_3_COMPILER)" \
 	  testworks-run $(TEST_LIBS)
-	$(BOOTSTRAP_3_ROOT)/bin/testworks-run $(TEST_LOADS)
+	"$(BOOTSTRAP_3_ROOT)/bin/testworks-run" $(TEST_LOADS)
 
 check-environment: bootstrap-stage-3
 	@$(BOOTSTRAP_3_ENV) $(FDMAKE) --compiler "$(BOOTSTRAP_3_COMPILER)" \
 	  dfmc-environment-test-suite-app
-	@OPEN_DYLAN_USER_REGISTRIES=$(BOOTSTRAP_3_REGISTRY) \
+	@OPEN_DYLAN_USER_REGISTRIES="$(BOOTSTRAP_3_REGISTRY)" \
          OPEN_DYLAN_USER_SOURCES=$(srcdir)/sources \
-         OPEN_DYLAN_USER_ROOT=$(abs_builddir)/_testbuild \
-	  $(BOOTSTRAP_3_ROOT)/bin/dfmc-environment-test-suite-app
+         OPEN_DYLAN_USER_ROOT="$(abs_builddir)/_testbuild" \
+	  "$(BOOTSTRAP_3_ROOT)/bin/dfmc-environment-test-suite-app"
 
 installcheck:
 

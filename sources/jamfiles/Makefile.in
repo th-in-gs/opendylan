@@ -27,8 +27,8 @@ SCRIPTS         = \
 .PHONY: install
 
 install:
-	mkdir -p $(BUILD_SCRIPTS_DEST)
-	cp config.jam $(SCRIPTS) $(BUILD_SCRIPTS_DEST)
+	mkdir -p "$(BUILD_SCRIPTS_DEST)"
+	cp config.jam $(SCRIPTS) "$(BUILD_SCRIPTS_DEST)"
 
 Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
 	cd $(top_builddir) && ./config.status $(subdir)/Makefile

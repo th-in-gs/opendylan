@@ -98,19 +98,22 @@ done
 AC_PATH_PROGS(DYLANCOMPILER, dylan-compiler opendylan minimal-console-compiler, no)
 test "$DYLANCOMPILER" = no && AC_MSG_ERROR([
 dylan-compiler, opendylan or minimal-console-compiler is required to bootstrap Open Dylan. Please download and install a build from http://opendylan.org/download/index.html])
+# DYLANCOMPILER is a shell command, so its path must be quoted.
+DYLANCOMPILER_PATH="$DYLANCOMPILER"
+DYLANCOMPILER="'$DYLANCOMPILER_PATH'"
 # In 2014.1 and later we need -verbose so fdmake.pl gets warning count summaries.
 AC_MSG_CHECKING(if $DYLANCOMPILER supports the -verbose flag)
-if $DYLANCOMPILER -version -verbose >/dev/null 2>&1 ; then
+if "$DYLANCOMPILER_PATH" -version -verbose >/dev/null 2>&1 ; then
   DYLANCOMPILER="$DYLANCOMPILER -verbose -build"
   AC_MSG_RESULT(yes)
 else
-  test "$DYLANCOMPILER" = dylan-compiler && DYLANCOMPILER="$DYLANCOMPILER -build"
-  test "$DYLANCOMPILER" = opendylan && DYLANCOMPILER="$DYLANCOMPILER -build"
-  test "$DYLANCOMPILER" = minimal-console-compiler && DYLANCOMPILER="$DYLANCOMPILER -build"
+  test "$DYLANCOMPILER_PATH" = dylan-compiler && DYLANCOMPILER="$DYLANCOMPILER -build"
+  test "$DYLANCOMPILER_PATH" = opendylan && DYLANCOMPILER="$DYLANCOMPILER -build"
+  test "$DYLANCOMPILER_PATH" = minimal-console-compiler && DYLANCOMPILER="$DYLANCOMPILER -build"
   AC_MSG_RESULT(no)
 fi
 AC_MSG_CHECKING(if $DYLANCOMPILER supports the -jobs flag)
-if $DYLANCOMPILER -version -jobs 1 >/dev/null 2>&1 ; then
+if "$DYLANCOMPILER_PATH" -version -jobs 1 >/dev/null 2>&1 ; then
   DYLANCOMPILER="$DYLANCOMPILER -jobs \$(DYLAN_JOBS)"
   AC_MSG_RESULT(yes)
 else
@@ -220,14 +223,21 @@ AC_SUBST(MPS_LIBS)
 AC_ARG_WITH(gc,
             AS_HELP_STRING([--with-gc=DIR],
                            [Directory prefix where the Boehm-Demers-Weiser Garbage Collector is installed]),
-            [BDW_GC_CFLAGS="-I${with_gc}/include"
-             BDW_GC_LIBS="-L${with_gc}/lib -lgc"
+            [BDW_GC_CFLAGS="-I\"${with_gc}/include\""
+             BDW_GC_LIBS="-L\"${with_gc}/lib\" -lgc"
+             with_gc_jam=$(AS_ECHO(["${with_gc}"]) | sed 's/ /\\ /g')
+             BDW_GC_CFLAGS_JAM="-I\\\"${with_gc_jam}/include\\\""
+             BDW_GC_LIBS_JAM="-L\\\"${with_gc_jam}/lib\\\" -lgc"
              save_CPPFLAGS="$CPPFLAGS"
              save_LIBS="$LIBS"
-             LIBS="$BDW_GC_LIBS $LIBS"
+             # Paths in LIBS can't contain spaces, so check using a link
+             rm -f conftest.gc
+             ln -s "${with_gc}" conftest.gc
+             LIBS="-Lconftest.gc/lib -lgc $LIBS"
              AC_CHECK_LIB(gc, [GC_malloc],
                           [],
                           [AC_MSG_ERROR([Could not find the Boehm-Demers-Weiser Garbage Collector. Please specify the prefix directory using --with-gc=DIR, or omit --with-gc to search using pkg-config.])])
+             rm -f conftest.gc
              CPPFLAGS="$save_CPPFLAGS"
              LIBS="$save_LIBS"],
             [PKG_CHECK_MODULES(BDW_GC, $BDW_GC_MODULE,
@@ -243,7 +253,13 @@ AC_ARG_WITH(gc,
                                [AC_CHECK_LIB(gc, [GC_malloc],
                                              [],
                                              [AC_MSG_ERROR([Could not find the Boehm-Demers-Weiser Garbage Collector. Please specify the prefix directory using --with-gc=DIR, or omit --with-gc to search using pkg-config.])])
-                                BDW_GC_LIBS=-lgc])])
+                                BDW_GC_LIBS=-lgc])
+             # pkg-config escapes spaces with backslashes, which Jam would
+             # remove
+             BDW_GC_CFLAGS_JAM=$(AS_ECHO(["$BDW_GC_CFLAGS"]) | sed 's/\\\(.\)/\\\\\\\1/g')
+             BDW_GC_LIBS_JAM=$(AS_ECHO(["$BDW_GC_LIBS"]) | sed 's/\\\(.\)/\\\\\\\1/g')])
+AC_SUBST(BDW_GC_CFLAGS_JAM)
+AC_SUBST(BDW_GC_LIBS_JAM)
 AC_SUBST(BDW_GC_STATIC)
 AC_SUBST(BDW_GC_STATIC_LIB)
 
@@ -300,6 +316,14 @@ AS_IF([test -n "$SUPPORT_HARP"],
 AS_ECHO(["  C back-end collector                                    ${C_COLLECTOR}
   Backtrace support using libunwind                       ${backtrace}
 "])
+
+# The compilers for config.jam, with their paths quoted. They can't contain
+# spaces here, but "make dist" makes them relative to the directory that Open
+# Dylan is installed in, and that can.
+CC_JAM=$(AS_ECHO(["$CC"]) | sed 's/^[[^ ]]*/\\"&\\"/')
+CXX_JAM=$(AS_ECHO(["$CXX"]) | sed 's/^[[^ ]]*/\\"&\\"/')
+AC_SUBST(CC_JAM)
+AC_SUBST(CXX_JAM)
 
 AC_CONFIG_FILES(Makefile
                 sources/jamfiles/Makefile

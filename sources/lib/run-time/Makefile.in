@@ -179,7 +179,7 @@ endif
 
 ifdef DARWIN
 mach_exc.h mach_excServer.c:
-	mig @MACOS_SDK@/usr/include/mach/mach_exc.defs
+	mig "@MACOS_SDK@/usr/include/mach/mach_exc.defs"
 
 $(OBJDIR_LLVM)/llvm-exceptions.o: mach_exc.h
 
@@ -207,21 +207,16 @@ C_RUNTIME_LIBDEST     = $(LIBDEST)/runtime/c-$(OPEN_DYLAN_TARGET_PLATFORM)
 
 runtime-libraries: $(PLATFORM_RUNTIME_LIBRARIES)
 
-$(HARP_RUNTIME_LIBDEST):
-	mkdir -p $(HARP_RUNTIME_LIBDEST)
-
-$(LLVM_RUNTIME_LIBDEST):
-	mkdir -p $(LLVM_RUNTIME_LIBDEST)
-
-$(C_RUNTIME_LIBDEST):
-	mkdir -p $(C_RUNTIME_LIBDEST)
-
 $(OBJDIR_HARP)/%.o: $(srcdir)/%.c
 	mkdir -p $(OBJDIR_HARP)
 	$(CC) $(CFLAGS) $(HARP_CFLAGS) $(HARP_GC_CFLAGS) -MMD -c -o $@ $<
 
-$(LLVM_RUNTIME_GEN) $(LLVM_RUNTIME_HEADER): $(OPEN_DYLAN_LLVM_RUNTIME_GENERATOR)
-	$(OPEN_DYLAN_LLVM_RUNTIME_GENERATOR) \
+# Spaces in the name of a prerequisite must be escaped
+empty :=
+space := $(empty) $(empty)
+
+$(LLVM_RUNTIME_GEN) $(LLVM_RUNTIME_HEADER): $(subst $(space),\ ,$(OPEN_DYLAN_LLVM_RUNTIME_GENERATOR))
+	"$(OPEN_DYLAN_LLVM_RUNTIME_GENERATOR)" \
 	  $(top_srcdir)/sources/dylan/dylan.lid $(OPEN_DYLAN_TARGET_PLATFORM)
 
 $(OBJDIR_LLVM)/%.o: %.c $(LLVM_RUNTIME_HEADER)
@@ -239,33 +234,33 @@ $(OBJDIR_C)/%.o: $(srcdir)/%.c
 $(HARP_RUNTIME_LIBRARY): $(HARP_RUNTIME_OBJS)
 	$(AR) $(HARP_RUNTIME_LIBRARY) $(HARP_RUNTIME_OBJS)
 
-install-harp-runtime: $(HARP_RUNTIME_LIBRARY) $(HARP_RUNTIME_LIBDEST)
-	cp -fp $(HARP_RUNTIME_LIBRARY) $(HARP_RUNTIME_LIBDEST)
-	cp -fp $(HARP_SUPPORT_DIR)/dylan-support.o $(HARP_RUNTIME_LIBDEST)
-	cp -fp $(HARP_SUPPORT_DIR)/dylan-elf-dll.script $(LIBDEST)
-	cp -fp $(HARP_SUPPORT_DIR)/dylan-elf-exe.script $(LIBDEST)
+install-harp-runtime: $(HARP_RUNTIME_LIBRARY)
+	mkdir -p "$(HARP_RUNTIME_LIBDEST)"
+	cp -fp $(HARP_RUNTIME_LIBRARY) "$(HARP_RUNTIME_LIBDEST)"
+	cp -fp $(HARP_SUPPORT_DIR)/dylan-support.o "$(HARP_RUNTIME_LIBDEST)"
+	cp -fp $(HARP_SUPPORT_DIR)/dylan-elf-dll.script "$(LIBDEST)"
+	cp -fp $(HARP_SUPPORT_DIR)/dylan-elf-exe.script "$(LIBDEST)"
 
 $(LLVM_RUNTIME_LIBRARY): $(LLVM_RUNTIME_OBJS)
 	$(AR) $(LLVM_RUNTIME_LIBRARY) $(LLVM_RUNTIME_OBJS)
 
-install-llvm-runtime: $(LLVM_RUNTIME_LIBRARY) $(LLVM_RUNTIME_LIBDEST)
-	cp -fp $(LLVM_RUNTIME_LIBRARY) $(LLVM_RUNTIME_LIBDEST)
+install-llvm-runtime: $(LLVM_RUNTIME_LIBRARY)
+	mkdir -p "$(LLVM_RUNTIME_LIBDEST)"
+	cp -fp $(LLVM_RUNTIME_LIBRARY) "$(LLVM_RUNTIME_LIBDEST)"
 	@if [ x$(LLVM_COLLECTOR) = xBDW_GC ] && [ -n "$(BDW_GC_STATIC)" ]; then \
-	    cp -fp $(BDW_GC_STATIC_LIB) $(LLVM_RUNTIME_LIBDEST); \
+	    cp -fp "$(BDW_GC_STATIC_LIB)" "$(LLVM_RUNTIME_LIBDEST)"; \
 	fi
 
 $(C_RUNTIME_LIBRARY): $(C_RUNTIME_OBJS)
 	$(AR) $(C_RUNTIME_LIBRARY) $(C_RUNTIME_OBJS)
 
-$(INCDEST):
-	mkdir -p $(INCDEST)
-
-install-c-runtime: $(C_RUNTIME_LIBRARY) $(C_RUNTIME_LIBDEST) $(INCDEST)
-	cp -fp $(C_RUNTIME_LIBRARY) $(C_RUNTIME_LIBDEST)
-	cp -fp $(srcdir)/trace.h $(INCDEST)
-	cp -fp $(srcdir)/run-time.h $(INCDEST)
+install-c-runtime: $(C_RUNTIME_LIBRARY)
+	mkdir -p "$(C_RUNTIME_LIBDEST)" "$(INCDEST)"
+	cp -fp $(C_RUNTIME_LIBRARY) "$(C_RUNTIME_LIBDEST)"
+	cp -fp $(srcdir)/trace.h "$(INCDEST)"
+	cp -fp $(srcdir)/run-time.h "$(INCDEST)"
 	@if [ x$(C_COLLECTOR) = xBDW_GC ] && [ -n "$(BDW_GC_STATIC)" ]; then \
-	    cp -fp $(BDW_GC_STATIC_LIB) $(C_RUNTIME_LIBDEST); \
+	    cp -fp "$(BDW_GC_STATIC_LIB)" "$(C_RUNTIME_LIBDEST)"; \
 	fi
 
 

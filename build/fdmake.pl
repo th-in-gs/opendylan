@@ -354,7 +354,7 @@ sub invoke_tool {
                 = File::Spec->catfile($user_root, 'bin', 'parser-compiler');
 
             print "Invoking the $origin tool for the $library library\n";
-            system "$parser_compiler $source >$output";
+            system "\"$parser_compiler\" \"$source\" >\"$output\"";
             if($? !=0 || ! -f $output) {
                 print STDERR "\nfdmake: Unable to build parser file\n";
                 exit 1;
