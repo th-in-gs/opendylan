@@ -22,6 +22,12 @@ Compiler
 * The LLVM compiler back-end now supports compiling code that accesses
   bitfield slots of :lib:`c-ffi` ``C-struct`` objects.
 
+* Calls to :drm:`generic-function-methods` and :drm:`direct-subclasses` that
+  name a generic function or class directly now include methods and subclasses
+  from other libraries, and those added at run time.  The compiler used to
+  replace such calls with those defined in the same library as the generic
+  function or class.
+
 Bundled Library Updates
 =======================
 
