@@ -248,13 +248,27 @@ define function maybe-fold-function-call (call, t, function, arg-t*)
   end;
 end;
 
+// Some properties of a constant object aren't themselves constant. An open
+// generic function can gain methods, and an open class subclasses, when
+// other libraries are loaded or while the program runs, so the ones the
+// compiler knows about aren't what a call at run time should return.
+//
+// This compares compile-stage functions, rather than the function called,
+// because the call may have been upgraded to call a method directly.
+define function compile-stage-value-constant?
+    (compile-stage-function :: <function>) => (constant? :: <boolean>)
+  compile-stage-function ~== ^generic-function-methods
+    & compile-stage-function ~== ^direct-subclasses
+end function;
+
 define method constant-fold (c :: <function-call>)
   let (function-constant?, function) = fast-constant-value?(function(c));
   let call-arguments = arguments(c);
   if (function-constant? &
         every?(fast-constant-argument-value?, call-arguments))
     let compile-stage-function = lookup-compile-stage-function(function);
-    if (compile-stage-function)
+    if (compile-stage-function
+          & compile-stage-value-constant?(compile-stage-function))
       maybe-fold-function-call(c, temporary(c),
                                compile-stage-function,
                                call-arguments)

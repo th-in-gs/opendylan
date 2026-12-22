@@ -215,10 +215,49 @@ define test test-subtype? () end;
 define test test-object-class () end;
 define test test-all-superclasses () end;
 define test test-direct-superclasses () end;
-define test test-direct-subclasses () end;
+
+define class <direct-subclasses-test-object> (<object>) end;
+define class <direct-subclasses-test-error> (<error>) end;
+
+// The compiler used to replace these calls with the subclasses in the
+// library defining the class.
+define test test-direct-subclasses ()
+  assert-true(member?(<direct-subclasses-test-object>, direct-subclasses(<object>)));
+  assert-true(member?(<direct-subclasses-test-error>, direct-subclasses(<error>)));
+end test;
+
 
 /// Function handling functions
-define test test-generic-function-methods () end;
+
+define dynamic generic generic-function-methods-test-function (object);
+
+define method generic-function-methods-test-function (object :: <integer>)
+  #"integer"
+end method;
+
+define method size
+    (object :: <direct-subclasses-test-object>) => (size :: <integer>)
+  0
+end method;
+
+// The compiler used to replace these calls with the methods in the library
+// defining the generic function.
+define test test-generic-function-methods ()
+  // A method on another library's generic function.
+  let size-method = find-method(size, list(<direct-subclasses-test-object>));
+  assert-true(size-method);
+  assert-true(member?(size-method, generic-function-methods(size)));
+
+  // A method added, and removed, at run time.
+  assert-equal(1, generic-function-methods(generic-function-methods-test-function).size);
+  let added = method (object :: <symbol>) #"symbol" end;
+  add-method(generic-function-methods-test-function, added);
+  assert-equal(2, generic-function-methods(generic-function-methods-test-function).size);
+  assert-true(member?(added, generic-function-methods(generic-function-methods-test-function)));
+  remove-method(generic-function-methods-test-function, added);
+  assert-equal(1, generic-function-methods(generic-function-methods-test-function).size);
+end test;
+
 define test test-add-method () end;
 define test test-generic-function-mandatory-keywords () end;
 define test test-function-specializers () end;
